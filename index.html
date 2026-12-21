@@ -144,10 +144,6 @@
       flex: 1 1 0;
       min-height: 0 !important;
     }
-    .photo-img {
-      min-height: 0 !important;
-      height: 100%;
-    }
   }
 
   /* Clock Block */
@@ -593,77 +589,216 @@
   .btn-refresh.spinning svg { animation: spin 0.7s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
 
-  /* Family Photo Card */
+  /* Family Photo Card — digital frame slideshow */
   .photo-card {
     padding: 0;
     overflow: hidden;
     position: relative;
     min-height: 410px;
-    display: flex;
-    flex-direction: column;
-    cursor: pointer;
+    background: #14110F;
+    border-color: rgba(255, 255, 255, 0.35);
   }
-  .photo-empty {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    padding: 36px 24px;
-    gap: 8px;
-    transition: background 0.15s ease;
+  .photo-stage {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background: #14110F;
   }
-  .photo-empty:hover { background: var(--fill); }
-  .photo-empty-icon {
-    width: 44px;
-    height: 44px;
-    border-radius: 12px;
-    background: var(--fill);
-    color: var(--accent);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin-bottom: 4px;
+  .photo-slide {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    z-index: 0;
+    transition: opacity 1.2s ease;
   }
-  .photo-empty-title {
-    font-size: 15px;
-    font-weight: 800;
-    color: var(--text);
+  .photo-slide.leaving {
+    opacity: 1;
+    z-index: 1;
+    transition: none;
   }
-  .photo-empty-sub {
-    font-size: 13px;
-    color: var(--quiet);
-    line-height: 1.4;
+  .photo-slide.active {
+    opacity: 1;
+    z-index: 2;
   }
-  .photo-img {
+  .photo-slide .kb {
+    position: absolute;
+    inset: 0;
+    transform: scale(1.001);
+    will-change: transform;
+  }
+  .photo-slide.active .kb.kb-run {
+    animation: var(--kb) 7.3s linear forwards;
+  }
+  .photo-slide img {
     width: 100%;
     height: 100%;
-    min-height: 410px;
     object-fit: cover;
     display: block;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-user-drag: none;
+    pointer-events: none;
+  }
+  @keyframes kbA {
+    from { transform: scale(1) translate3d(0, 0, 0); }
+    to { transform: scale(1.075) translate3d(-1.2%, -0.7%, 0); }
+  }
+  @keyframes kbB {
+    from { transform: scale(1.075) translate3d(1.1%, 0.5%, 0); }
+    to { transform: scale(1) translate3d(0, 0, 0); }
+  }
+  @keyframes kbC {
+    from { transform: scale(1.02) translate3d(-0.5%, 0.3%, 0); }
+    to { transform: scale(1.075) translate3d(0.9%, -0.6%, 0); }
+  }
+  @keyframes kbD {
+    from { transform: scale(1.075) translate3d(0.7%, -0.6%, 0); }
+    to { transform: scale(1.02) translate3d(-0.5%, 0.3%, 0); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .photo-slide { transition-duration: 0.06s; }
+    .photo-slide.active .kb.kb-run { animation: none; }
+  }
+  .photo-nav {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 18%;
+    max-width: 120px;
+    z-index: 5;
+    appearance: none;
+    border: none;
+    padding: 0 10px;
+    margin: 0;
+    background: transparent;
+    color: #FFFFFF;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .photo-nav-prev { left: 0; justify-content: flex-start; }
+  .photo-nav-next { right: 0; justify-content: flex-end; }
+  .photo-nav svg {
+    width: 24px;
+    height: 24px;
+    filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.6));
+  }
+  .photo-card:hover .photo-nav,
+  .photo-nav:focus-visible { opacity: 0.85; }
+  @media (hover: none) { .photo-nav { opacity: 0.5; } }
+  .photo-topbar {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    z-index: 6;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    pointer-events: none;
+  }
+  .photo-topbar > * { pointer-events: auto; }
+  .photo-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.94);
+    background: rgba(17, 24, 39, 0.4);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    padding: 7px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
   }
   .photo-actions {
-    position: absolute;
-    top: 12px;
-    right: 12px;
     display: flex;
     gap: 6px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
   }
   .btn-photo-chip {
     appearance: none;
     border: none;
-    background: rgba(17, 24, 39, 0.62);
+    background: rgba(17, 24, 39, 0.48);
     color: #FFFFFF;
     font-size: 12px;
     font-weight: 600;
+    font-family: inherit;
     padding: 7px 12px;
     border-radius: 999px;
     cursor: pointer;
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
+    white-space: nowrap;
+    transition: background 0.15s ease, transform 0.12s ease;
   }
-  .btn-photo-chip:hover { background: rgba(17, 24, 39, 0.8); }
+  .btn-photo-chip:hover { background: rgba(17, 24, 39, 0.74); }
+  .btn-photo-chip:active { transform: scale(0.95); }
+  .btn-photo-chip.danger { background: rgba(127, 29, 29, 0.58); }
+  .btn-photo-chip.danger:hover { background: rgba(127, 29, 29, 0.82); }
+  .photo-bottom {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 6;
+    display: flex;
+    justify-content: center;
+    padding: 26px 12px 8px;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.42), rgba(0, 0, 0, 0));
+    pointer-events: none;
+  }
+  .photo-dots {
+    display: flex;
+    gap: 2px;
+    align-items: center;
+    pointer-events: auto;
+  }
+  .photo-dot {
+    appearance: none;
+    border: none;
+    background: transparent;
+    padding: 9px 3px;
+    margin: 0;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+  }
+  .photo-dot i {
+    display: block;
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.5);
+    box-shadow: 0 0 4px rgba(0, 0, 0, 0.35);
+    transition: width 0.3s ease, background 0.3s ease;
+  }
+  .photo-dot.active i { width: 18px; background: #FFFFFF; }
+  .photo-dot:hover i { background: rgba(255, 255, 255, 0.85); }
+  .photo-toast {
+    position: absolute;
+    left: 50%;
+    bottom: 46px;
+    transform: translateX(-50%) translateY(6px);
+    z-index: 7;
+    background: rgba(17, 24, 39, 0.84);
+    color: #FFFFFF;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 8px 14px;
+    border-radius: 999px;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+  .photo-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
   .hidden { display: none !important; }
 
@@ -703,7 +838,7 @@
       padding: 14px 14px calc(28px + env(safe-area-inset-bottom));
     }
     .clock-main { font-size: 68px; }
-    .photo-card, .photo-img { min-height: 280px; }
+    .photo-card { min-height: 280px; }
   }
   @media (max-width: 440px) {
     .days-grid { grid-template-columns: minmax(0, 1fr); }
@@ -823,21 +958,28 @@
       </div>
     </section>
 
-    <!-- FAMILY PHOTO -->
-    <section class="card photo-card" id="photoCard" role="button" tabindex="0" aria-label="가족 사진 올리기">
-      <input type="file" id="photoFileInput" accept="image/*" class="hidden">
-      <div class="photo-empty" id="photoEmpty">
-        <div class="photo-empty-icon">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+    <!-- FAMILY PHOTO FRAME -->
+    <section class="card photo-card" id="photoCard" aria-label="가족 사진 액자">
+      <input type="file" id="photoFileInput" accept="image/*" multiple class="hidden">
+      <div class="photo-stage" id="photoStage"></div>
+      <button type="button" class="photo-nav photo-nav-prev" id="btnPhotoPrev" aria-label="이전 사진" title="이전 사진">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <button type="button" class="photo-nav photo-nav-next" id="btnPhotoNext" aria-label="다음 사진" title="다음 사진">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+      </button>
+      <div class="photo-topbar">
+        <span class="photo-badge" id="photoBadge">🎄 크리스마스</span>
+        <div class="photo-actions">
+          <button type="button" class="btn-photo-chip danger hidden" id="btnPhotoDelete">이 사진 지우기</button>
+          <button type="button" class="btn-photo-chip hidden" id="btnPhotoReset">기본 사진 보기</button>
+          <button type="button" class="btn-photo-chip" id="btnPhotoAdd">+ 내 사진</button>
         </div>
-        <div class="photo-empty-title">가족 사진을 올려보세요</div>
-        <div class="photo-empty-sub">눌러서 이 기기에 있는 사진을 고르면 여기에 보여요.</div>
       </div>
-      <img id="photoImg" class="photo-img hidden" alt="가족 사진">
-      <div class="photo-actions hidden" id="photoActions">
-        <button type="button" class="btn-photo-chip" id="btnPhotoChange">변경</button>
-        <button type="button" class="btn-photo-chip" id="btnPhotoRemove">지우기</button>
+      <div class="photo-bottom">
+        <div class="photo-dots" id="photoDots" aria-label="사진 선택"></div>
       </div>
+      <div class="photo-toast" id="photoToast" role="status" aria-live="polite"></div>
     </section>
   </div>
 </div>
@@ -845,7 +987,6 @@
 <script>
 (() => {
   const DAYS_KO = ['일', '월', '화', '수', '목', '금', '토'];
-  const PHOTO_KEY = 'photo:main';
 
   function kstNow() {
     const now = new Date();
@@ -1280,77 +1421,276 @@
     renderAllLists();
   });
 
-  // Family Photo Frame
-  const photoCard = document.getElementById('photoCard');
-  const photoInput = document.getElementById('photoFileInput');
-  const photoEmpty = document.getElementById('photoEmpty');
-  const photoImg = document.getElementById('photoImg');
-  const photoActions = document.getElementById('photoActions');
+  // Family Photo Frame — digital frame slideshow (크리스마스 기본 10장 / 내 사진)
+  const XMAS_SLIDES = Array.from({ length: 10 }, (_, i) => ({
+    src: `photos/xmas-${String(i + 1).padStart(2, '0')}.jpg`,
+    alt: `크리스마스 사진 ${i + 1}`,
+  }));
+  const PHOTO_MINE_PREFIX = 'photo:mine:';
+  const LEGACY_PHOTO_KEY = 'photo:main';
+  const PHOTO_MAX = 10;
+  const SLIDE_INTERVAL_MS = 7000;
+  const KB_VARIANTS = ['kbA', 'kbB', 'kbC', 'kbD'];
 
-  function renderPhoto() {
-    const dataUrl = localStorage.getItem(PHOTO_KEY);
-    if (dataUrl) {
-      photoImg.src = dataUrl;
-      photoImg.classList.remove('hidden');
-      photoActions.classList.remove('hidden');
-      photoEmpty.classList.add('hidden');
+  const photoStage = document.getElementById('photoStage');
+  const photoInput = document.getElementById('photoFileInput');
+  const photoDots = document.getElementById('photoDots');
+  const photoBadge = document.getElementById('photoBadge');
+  const photoToast = document.getElementById('photoToast');
+  const btnPhotoAdd = document.getElementById('btnPhotoAdd');
+  const btnPhotoDelete = document.getElementById('btnPhotoDelete');
+  const btnPhotoReset = document.getElementById('btnPhotoReset');
+
+  function readMinePhotos() {
+    const items = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(PHOTO_MINE_PREFIX)) {
+        try {
+          const val = JSON.parse(localStorage.getItem(k));
+          if (val && typeof val.data === 'string' && val.data.startsWith('data:image')) {
+            items.push({ key: k, data: val.data, ts: val.ts || 0 });
+          }
+        } catch (_) {}
+      }
+    }
+    items.sort((a, b) => (a.ts || 0) - (b.ts || 0));
+    return items;
+  }
+
+  // 이전 버전의 사진 한 장(photo:main)은 '내 사진' 목록으로 옮겨 그대로 보이게 한다
+  (function migrateLegacyPhoto() {
+    try {
+      const legacy = localStorage.getItem(LEGACY_PHOTO_KEY);
+      if (!legacy) return;
+      if (!readMinePhotos().length && legacy.startsWith('data:image')) {
+        localStorage.setItem(`${PHOTO_MINE_PREFIX}${genId()}`, JSON.stringify({ data: legacy, ts: Date.now() }));
+      }
+      localStorage.removeItem(LEGACY_PHOTO_KEY);
+    } catch (_) {}
+  })();
+
+  const frame = { mode: 'default', items: [], els: [], index: 0, timer: null, fadeTimer: null, busy: false };
+  let toastTimer = null;
+
+  function showToast(msg) {
+    photoToast.textContent = msg;
+    photoToast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => photoToast.classList.remove('show'), 2200);
+  }
+
+  function renderPhotoChrome() {
+    const isMine = frame.mode === 'mine';
+    photoBadge.textContent = isMine ? `🖼 내 사진 ${frame.items.length}장` : '🎄 크리스마스';
+    btnPhotoDelete.classList.toggle('hidden', !isMine);
+    btnPhotoReset.classList.toggle('hidden', !isMine);
+    btnPhotoAdd.classList.toggle('hidden', isMine && frame.items.length >= PHOTO_MAX);
+  }
+
+  function renderDots() {
+    photoDots.innerHTML = '';
+    frame.items.forEach((item, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'photo-dot' + (i === frame.index ? ' active' : '');
+      b.setAttribute('aria-label', `${i + 1}번째 사진 보기`);
+      b.appendChild(document.createElement('i'));
+      b.addEventListener('click', () => goSlide(i));
+      photoDots.appendChild(b);
+    });
+  }
+
+  function updateDots() {
+    Array.from(photoDots.children).forEach((d, i) => d.classList.toggle('active', i === frame.index));
+  }
+
+  function showSlide(i, opts = {}) {
+    const total = frame.els.length;
+    if (!total) return;
+    i = ((i % total) + total) % total;
+    const prev = frame.els[frame.index];
+    const next = frame.els[i];
+    frame.index = i;
+    if (prev && prev !== next) {
+      prev.classList.remove('active');
+      prev.classList.add('leaving');
+      clearTimeout(frame.fadeTimer);
+      frame.fadeTimer = setTimeout(() => prev.classList.remove('leaving'), 1250);
+    }
+    if (!next.classList.contains('active') || opts.restart) {
+      const kb = next.querySelector('.kb');
+      kb.classList.remove('kb-run');
+      void kb.offsetWidth;
+      next.classList.add('active');
+      kb.classList.add('kb-run');
+    }
+    updateDots();
+  }
+
+  function goSlide(i) {
+    showSlide(i);
+    scheduleNext();
+  }
+
+  function scheduleNext() {
+    clearTimeout(frame.timer);
+    if (frame.els.length < 2) return;
+    frame.timer = setTimeout(() => {
+      if (document.visibilityState !== 'visible') return;
+      showSlide(frame.index + 1);
+      scheduleNext();
+    }, SLIDE_INTERVAL_MS);
+  }
+
+  function setSlides(items, mode, startIndex = 0) {
+    frame.mode = mode;
+    frame.items = items;
+    frame.els = [];
+    clearTimeout(frame.fadeTimer);
+    photoStage.innerHTML = '';
+    frame.index = Math.max(0, Math.min(startIndex, items.length - 1));
+    items.forEach((item, i) => {
+      const slide = document.createElement('div');
+      slide.className = 'photo-slide';
+      const kb = document.createElement('div');
+      kb.className = 'kb';
+      kb.style.setProperty('--kb', KB_VARIANTS[i % KB_VARIANTS.length]);
+      const img = document.createElement('img');
+      img.src = item.src;
+      img.alt = item.alt || '사진';
+      img.draggable = false;
+      kb.appendChild(img);
+      slide.appendChild(kb);
+      photoStage.appendChild(slide);
+      frame.els.push(slide);
+    });
+    renderDots();
+    renderPhotoChrome();
+    showSlide(frame.index);
+    scheduleNext();
+  }
+
+  function renderFrame(startIndex = 0) {
+    const mine = readMinePhotos();
+    if (mine.length) {
+      setSlides(mine.map((m) => ({ src: m.data, alt: '내 사진', dataKey: m.key })), 'mine', startIndex);
     } else {
-      photoImg.removeAttribute('src');
-      photoImg.classList.add('hidden');
-      photoActions.classList.add('hidden');
-      photoEmpty.classList.remove('hidden');
+      setSlides(XMAS_SLIDES, 'default', startIndex);
     }
   }
-  renderPhoto();
+  renderFrame();
 
-  photoCard.addEventListener('click', (e) => {
-    if (e.target.closest('.photo-actions')) return;
-    photoInput.click();
+  document.getElementById('btnPhotoPrev').addEventListener('click', () => goSlide(frame.index - 1));
+  document.getElementById('btnPhotoNext').addEventListener('click', () => goSlide(frame.index + 1));
+  btnPhotoAdd.addEventListener('click', () => photoInput.click());
+  btnPhotoReset.addEventListener('click', () => {
+    readMinePhotos().forEach((m) => localStorage.removeItem(m.key));
+    renderFrame();
+    showToast('기본 크리스마스 사진으로 돌아왔어요');
   });
-  document.getElementById('btnPhotoChange').addEventListener('click', (e) => {
-    e.stopPropagation();
-    photoInput.click();
-  });
-  document.getElementById('btnPhotoRemove').addEventListener('click', (e) => {
-    e.stopPropagation();
-    localStorage.removeItem(PHOTO_KEY);
-    renderPhoto();
+  btnPhotoDelete.addEventListener('click', () => {
+    const cur = frame.items[frame.index];
+    if (!cur || !cur.dataKey) return;
+    localStorage.removeItem(cur.dataKey);
+    const left = readMinePhotos();
+    renderFrame(left.length ? Math.min(frame.index, left.length - 1) : 0);
+    showToast('이 사진을 지웠어요');
   });
 
-  photoInput.addEventListener('change', () => {
-    const file = photoInput.files && photoInput.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const img = new Image();
-      img.onload = () => {
-        const maxSide = 960;
-        let w = img.width;
-        let h = img.height;
-        if (w > maxSide || h > maxSide) {
-          if (w >= h) { h = Math.round(h * maxSide / w); w = maxSide; }
-          else { w = Math.round(w * maxSide / h); h = maxSide; }
-        }
-        const canvas = document.createElement('canvas');
-        canvas.width = w;
-        canvas.height = h;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, w, h);
-        const compressed = canvas.toDataURL('image/jpeg', 0.78);
-        try {
-          localStorage.setItem(PHOTO_KEY, compressed);
-          renderPhoto();
-        } catch (_) {
-          // If still too large, try smaller
-          const smaller = canvas.toDataURL('image/jpeg', 0.55);
-          localStorage.setItem(PHOTO_KEY, smaller);
-          renderPhoto();
-        }
+  document.addEventListener('keydown', (e) => {
+    const t = e.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+    if (e.key === 'ArrowLeft') goSlide(frame.index - 1);
+    else if (e.key === 'ArrowRight') goSlide(frame.index + 1);
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') scheduleNext();
+    else clearTimeout(frame.timer);
+  });
+
+  function loadToCanvas(file, maxSide) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('read failed'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('decode failed'));
+        img.onload = () => {
+          let w = img.width;
+          let h = img.height;
+          if (w > maxSide || h > maxSide) {
+            if (w >= h) { h = Math.round(h * maxSide / w); w = maxSide; }
+            else { w = Math.round(w * maxSide / h); h = maxSide; }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          resolve(canvas);
+        };
+        img.src = reader.result;
       };
-      img.src = reader.result;
-    };
-    reader.readAsDataURL(file);
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function shrinkCanvas(src, maxSide) {
+    if (src.width <= maxSide && src.height <= maxSide) return src;
+    let w = src.width;
+    let h = src.height;
+    if (w >= h) { h = Math.round(h * maxSide / w); w = maxSide; }
+    else { w = Math.round(w * maxSide / h); h = maxSide; }
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    c.getContext('2d').drawImage(src, 0, 0, w, h);
+    return c;
+  }
+
+  photoInput.addEventListener('change', async () => {
+    const files = Array.from(photoInput.files || []).filter((f) => f.type.startsWith('image/'));
     photoInput.value = '';
+    if (!files.length || frame.busy) return;
+    frame.busy = true;
+    try {
+      const before = readMinePhotos().length;
+      const room = PHOTO_MAX - before;
+      if (room <= 0) {
+        showToast(`사진은 최대 ${PHOTO_MAX}장까지 담을 수 있어요`);
+        return;
+      }
+      const accepted = files.slice(0, room);
+      let added = 0;
+      let ts = Date.now();
+      for (const file of accepted) {
+        try {
+          const base = await loadToCanvas(file, 1000);
+          let saved = false;
+          for (const [side, q] of [[1000, 0.78], [1000, 0.62], [1000, 0.48], [760, 0.6], [600, 0.5]]) {
+            try {
+              const c = shrinkCanvas(base, side);
+              localStorage.setItem(`${PHOTO_MINE_PREFIX}${genId()}`, JSON.stringify({ data: c.toDataURL('image/jpeg', q), ts: ts++ }));
+              saved = true;
+              break;
+            } catch (_) {}
+          }
+          if (saved) added++;
+        } catch (_) {}
+      }
+      if (added) {
+        renderFrame(before);
+        if (files.length > room) showToast(`최대 ${PHOTO_MAX}장이라 ${added}장만 담았어요`);
+        else showToast(added === 1 ? '내 사진을 담았어요' : `내 사진 ${added}장을 담았어요`);
+      } else if (files.length > room) {
+        showToast(`최대 ${PHOTO_MAX}장이라 ${room}장만 담았어요`);
+      } else {
+        showToast('사진을 저장하지 못했어요 (저장 공간 부족)');
+      }
+    } finally {
+      frame.busy = false;
+    }
   });
 
   // Fullscreen & Wake Lock toggle (great for tablet / wall display)

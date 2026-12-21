@@ -1,6 +1,23 @@
 /* 우리집 대시보드 - service worker (network-first, offline shell fallback) */
-const CACHE = 'home-dashboard-shell-v1';
-const SHELL = ['./', './index.html', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png'];
+const CACHE = 'home-dashboard-shell-v2';
+const SHELL = [
+  './',
+  './index.html',
+  './manifest.json',
+  './icon.svg',
+  './icon-192.png',
+  './icon-512.png',
+  './photos/xmas-01.jpg',
+  './photos/xmas-02.jpg',
+  './photos/xmas-03.jpg',
+  './photos/xmas-04.jpg',
+  './photos/xmas-05.jpg',
+  './photos/xmas-06.jpg',
+  './photos/xmas-07.jpg',
+  './photos/xmas-08.jpg',
+  './photos/xmas-09.jpg',
+  './photos/xmas-10.jpg',
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
