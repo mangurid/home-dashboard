@@ -1,5 +1,5 @@
 /* 우리집 대시보드 - service worker (network-first, offline shell fallback) */
-const CACHE = 'home-dashboard-shell-v2';
+const CACHE = 'home-dashboard-shell-v3';
 const SHELL = [
   './',
   './index.html',

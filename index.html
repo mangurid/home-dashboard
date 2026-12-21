@@ -125,12 +125,19 @@
       gap: 18px;
     }
     .days-grid {
-      flex: 1 1 0;
+      flex: 100 1 0;
       min-height: 0;
+      max-height: 42%;
     }
     .day-card {
       min-height: 0 !important;
       height: 100%;
+    }
+    .clock-card {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
     }
     .item-list, .memo-list {
       overflow-y: auto;
@@ -161,7 +168,7 @@
   }
   .clock-main {
     font-family: 'Inter', 'Pretendard', -apple-system, sans-serif;
-    font-size: clamp(68px, 10vw, 104px);
+    font-size: clamp(72px, 11.5vw, 128px);
     font-weight: 300;
     letter-spacing: -0.04em;
     color: var(--text);
@@ -170,20 +177,20 @@
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
-    padding-bottom: 10px;
+    padding-bottom: 12px;
     gap: 2px;
     color: var(--quiet);
     font-weight: 500;
-    font-size: 16px;
+    font-size: 18px;
     line-height: 1.05;
   }
   .clock-ampm {
-    font-size: 13px;
+    font-size: 14px;
     letter-spacing: 0.04em;
   }
   .greeting-line {
-    margin-top: 14px;
-    font-size: 15px;
+    margin-top: 12px;
+    font-size: 16px;
     font-weight: 700;
     color: var(--text);
   }
@@ -820,7 +827,7 @@
     right: 12px;
     z-index: 40;
     opacity: 0.72;
-    transition: opacity 0.15s ease, transform 0.12s ease, background 0.15s ease;
+    transition: opacity 0.25s ease, transform 0.12s ease, background 0.15s ease;
   }
   .btn-fs:hover { opacity: 1; background: var(--fill); color: var(--text); }
   .btn-fs:active { transform: scale(0.92); }
@@ -828,8 +835,21 @@
     max-width: none;
     padding: 16px 20px calc(20px + env(safe-area-inset-bottom));
   }
-  html[data-fs="1"] .btn-fs { opacity: 0.35; }
-  html[data-fs="1"] .btn-fs:hover { opacity: 1; }
+  /* 전체화면 중에는 ⛶ 버튼을 완전히 숨기고, 화면을 한 번 탭하면 4초간 보였다가 다시 숨김 */
+  html[data-fs="1"] .btn-fs,
+  html:fullscreen .btn-fs {
+    opacity: 0;
+    pointer-events: none;
+  }
+  html[data-fs="1"] .btn-fs.fs-visible,
+  html:fullscreen .btn-fs.fs-visible,
+  html[data-fs="1"] .btn-fs:focus-visible,
+  html:fullscreen .btn-fs:focus-visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  html[data-fs="1"] .btn-fs.fs-visible:hover,
+  html:fullscreen .btn-fs.fs-visible:hover { opacity: 1; background: var(--fill); color: var(--text); }
 
   @media (max-width: 820px) {
     .wrap {
@@ -1700,12 +1720,45 @@
   const fsShrink = document.getElementById('fsIconShrink');
   let wakeLock = null;
 
+  let fsBtnHideTimer = null;
+  function hideFsBtn() {
+    btnFs.classList.remove('fs-visible');
+    if (fsBtnHideTimer) { clearTimeout(fsBtnHideTimer); fsBtnHideTimer = null; }
+  }
+  function isFsActive() {
+    return !!document.fullscreenElement || document.documentElement.getAttribute('data-fs') === '1';
+  }
+  function showFsBtnBriefly() {
+    if (!isFsActive()) return;
+    btnFs.classList.add('fs-visible');
+    if (fsBtnHideTimer) clearTimeout(fsBtnHideTimer);
+    fsBtnHideTimer = setTimeout(() => {
+      btnFs.classList.remove('fs-visible');
+      fsBtnHideTimer = null;
+    }, 4000);
+  }
   function syncFsUi() {
-    const active = !!document.fullscreenElement || document.documentElement.getAttribute('data-fs') === '1';
+    const active = isFsActive();
     fsExpand.classList.toggle('hidden', active);
     fsShrink.classList.toggle('hidden', !active);
     btnFs.title = active ? '전체화면 나가기' : '전체화면';
     btnFs.setAttribute('aria-label', active ? '전체화면 나가기' : '전체화면 전환');
+    if (!active) hideFsBtn();
+  }
+
+  // 전체화면에서 화면(빈 곳 포함)을 한 번 탭/클릭하면 ⛶ 버튼을 4초간 보여 준다.
+  // 다른 조작(일정 추가·사진 넘기기 등)은 그대로 두고 타이머만 켠다.
+  document.addEventListener('pointerdown', (e) => {
+    if (!isFsActive()) return;
+    if (e.target && e.target.closest && e.target.closest('#btnFs')) return;
+    showFsBtnBriefly();
+  }, true);
+  if (!window.PointerEvent) {
+    document.addEventListener('click', (e) => {
+      if (!isFsActive()) return;
+      if (e.target && e.target.closest && e.target.closest('#btnFs')) return;
+      showFsBtnBriefly();
+    }, true);
   }
 
   async function reqWakeLock() {
