@@ -307,6 +307,24 @@
     color: var(--quiet);
     padding: 4px 0;
   }
+  .bday-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 11px;
+    border-radius: 12px;
+    background: var(--accent-soft);
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .bday-item .bday-sub {
+    margin-left: auto;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--accent);
+  }
   .sched-item {
     display: flex;
     align-items: center;
@@ -1120,14 +1138,70 @@
     return `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
   }
 
-  function renderList(containerId, prefix, emptyMsg) {
+  const FAMILY_BIRTHDAYS = [
+    { month: 3, day: 9, label: '아빠 생일', lunar: false },
+    { month: 3, day: 18, label: '진하 생일', lunar: false },
+    { month: 5, day: 28, label: '엄마 생일', lunar: false },
+    { month: 6, day: 5, label: '윤슬 생일', lunar: false },
+    { month: 6, day: 11, label: '친할머니 생신', lunar: false },
+    { month: 9, day: 20, label: '아윤 생일', lunar: false },
+    { month: 6, day: 6, label: '외할아버지 생신', lunar: true },
+    { month: 10, day: 8, label: '외할머니 생신', lunar: true },
+    { month: 10, day: 22, label: '친할아버지 생신', lunar: true },
+  ];
+
+  function getLunarMD(y, m, d) {
+    try {
+      const fmt = new Intl.DateTimeFormat('en-u-ca-chinese', {
+        timeZone: 'Asia/Seoul',
+        month: 'numeric',
+        day: 'numeric',
+      });
+      const dt = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
+      const parts = Object.fromEntries(fmt.formatToParts(dt).map((p) => [p.type, p.value]));
+      const lm = parseInt(parts.month, 10);
+      const ld = parseInt(parts.day, 10);
+      if (!Number.isNaN(lm) && !Number.isNaN(ld)) return { month: lm, day: ld };
+    } catch (_) {}
+    return null;
+  }
+
+  function getBirthdaysForKey(dateKey) {
+    const [y, m, d] = dateKey.split('-').map(Number);
+    if (!y || !m || !d) return [];
+    const lunar = getLunarMD(y, m, d);
+    return FAMILY_BIRTHDAYS.filter((b) =>
+      b.lunar
+        ? (lunar && lunar.month === b.month && lunar.day === b.day)
+        : (m === b.month && d === b.day)
+    );
+  }
+
+  function renderList(containerId, prefix, emptyMsg, birthdayDateKey) {
     const box = document.getElementById(containerId);
     const items = listByPrefix(prefix);
-    if (!items.length) {
+    const bdays = birthdayDateKey ? getBirthdaysForKey(birthdayDateKey) : [];
+    if (!items.length && !bdays.length) {
       box.innerHTML = `<div class="empty-text">${emptyMsg}</div>`;
       return;
     }
     box.innerHTML = '';
+    for (const b of bdays) {
+      const brow = document.createElement('div');
+      brow.className = 'bday-item';
+      const bicon = document.createElement('span');
+      bicon.textContent = '🎂';
+      const blabel = document.createElement('span');
+      blabel.textContent = b.label;
+      brow.append(bicon, blabel);
+      if (b.lunar) {
+        const sub = document.createElement('span');
+        sub.className = 'bday-sub';
+        sub.textContent = `음력 ${b.month}.${b.day}`;
+        brow.appendChild(sub);
+      }
+      box.appendChild(brow);
+    }
     for (const item of items) {
       const row = document.createElement('div');
       row.className = 'sched-item' + (item.done ? ' done' : '');
@@ -1165,8 +1239,8 @@
   }
 
   function renderAllLists() {
-    renderList('todayList', `sched:${todayKey}:`, '일정이 없어요.');
-    renderList('tomorrowList', `sched:${tmrKey}:`, '일정이 없어요.');
+    renderList('todayList', `sched:${todayKey}:`, '일정이 없어요.', todayKey);
+    renderList('tomorrowList', `sched:${tmrKey}:`, '일정이 없어요.', tmrKey);
     renderList('memoList', 'memo:', '메모가 없어요. 아래에 적어보세요.');
   }
   renderAllLists();
