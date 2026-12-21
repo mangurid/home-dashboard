@@ -1,0 +1,1345 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#F97316">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="우리집 대시보드">
+<meta name="description" content="시계·오늘/내일 일정·메모·대전 날씨·가족 사진을 한 화면에 보여 주는 우리집 대시보드">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>우리집 대시보드</title>
+<style>
+  :root {
+    --ground: #E9EEF5;
+    --ground-grad: linear-gradient(135deg, #F0F3F7 0%, #E3EAF3 55%, #DCE5F0 100%);
+    --card: rgba(255, 255, 255, 0.86);
+    --fill: rgba(15, 23, 42, 0.055);
+    --fill-hover: rgba(15, 23, 42, 0.09);
+    --text: #1B2430;
+    --quiet: #5B6472;
+    --faint: #8C96A5;
+    --accent: #F97316;
+    --accent-hover: #EA580C;
+    --accent-soft: #FFF7ED;
+    --sky: #0284C7;
+    --track: rgba(15, 23, 42, 0.12);
+    --radius-card: 22px;
+    --radius-sm: 12px;
+    --shadow-card: 0 4px 18px rgba(15, 23, 42, 0.055);
+    --border-subtle: 1px solid rgba(255, 255, 255, 0.72);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #101216;
+      --ground-grad: linear-gradient(135deg, #13161C 0%, #0E1015 100%);
+      --card: rgba(25, 28, 34, 0.92);
+      --fill: rgba(255, 255, 255, 0.07);
+      --fill-hover: rgba(255, 255, 255, 0.12);
+      --text: #F3F4F6;
+      --quiet: #9CA3AF;
+      --faint: #6B7280;
+      --accent: #FB923C;
+      --accent-hover: #F97316;
+      --accent-soft: rgba(249, 115, 22, 0.16);
+      --sky: #38BDF8;
+      --track: rgba(255, 255, 255, 0.14);
+      --shadow-card: 0 4px 18px rgba(0, 0, 0, 0.3);
+      --border-subtle: 1px solid rgba(255, 255, 255, 0.07);
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100dvh;
+    background: var(--ground);
+    background-image: var(--ground-grad);
+    background-attachment: fixed;
+    color: var(--text);
+    font-family: Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+    -webkit-tap-highlight-color: transparent;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+
+  .wrap {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 18px 18px calc(22px + env(safe-area-inset-bottom));
+    display: grid;
+    grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr);
+    gap: 16px;
+    align-items: stretch;
+  }
+
+  .col-left, .col-right {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .card {
+    background: var(--card);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-radius: var(--radius-card);
+    border: var(--border-subtle);
+    box-shadow: var(--shadow-card);
+    padding: 18px 20px;
+    min-width: 0;
+  }
+
+  .clock-date-line {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 4px;
+    letter-spacing: -0.01em;
+  }
+  .clock-date-line .weekday {
+    color: var(--accent);
+    margin-left: 4px;
+  }
+
+  @media (min-width: 820px) {
+    html, body {
+      height: 100dvh;
+      overflow: hidden;
+    }
+    .wrap {
+      height: 100dvh;
+      padding: 20px 24px 18px;
+      gap: 18px;
+    }
+    .days-grid {
+      flex: 1 1 0;
+      min-height: 0;
+    }
+    .day-card {
+      min-height: 0 !important;
+      height: 100%;
+    }
+    .item-list, .memo-list {
+      overflow-y: auto;
+      min-height: 0;
+    }
+    .memo-card {
+      flex: 0 0 auto;
+      max-height: 175px;
+    }
+    .photo-card {
+      flex: 1 1 0;
+      min-height: 0 !important;
+    }
+    .photo-img {
+      min-height: 0 !important;
+      height: 100%;
+    }
+  }
+
+  /* Clock Block */
+  .clock-card {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 6px 4px 2px;
+  }
+  .clock-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    line-height: 0.92;
+  }
+  .clock-main {
+    font-size: clamp(68px, 10vw, 104px);
+    font-weight: 400;
+    letter-spacing: -0.04em;
+    color: var(--text);
+  }
+  .clock-side {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding-bottom: 10px;
+    gap: 2px;
+    color: var(--quiet);
+    font-weight: 500;
+    font-size: 16px;
+    line-height: 1.05;
+  }
+  .clock-ampm {
+    font-size: 13px;
+    letter-spacing: 0.04em;
+  }
+  .greeting-line {
+    margin-top: 14px;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .progress-wrap {
+    margin-top: 8px;
+  }
+  .progress-track {
+    position: relative;
+    height: 4px;
+    background: var(--track);
+    border-radius: 999px;
+    overflow: visible;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 999px;
+    width: 0%;
+    transition: width 0.4s ease;
+  }
+  .progress-tick {
+    position: absolute;
+    top: -4px;
+    width: 2px;
+    height: 12px;
+    background: var(--text);
+    border-radius: 2px;
+    transform: translateX(-50%);
+    transition: left 0.4s ease;
+  }
+  .progress-labels {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 6px;
+    font-size: 11px;
+    color: var(--faint);
+    font-weight: 500;
+  }
+
+  /* Today & Tomorrow Grid */
+  .days-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 16px;
+  }
+  .day-card {
+    display: flex;
+    flex-direction: column;
+    min-height: 250px;
+    padding: 18px 18px 14px;
+  }
+  .day-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .day-title-row {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+  .day-title {
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--text);
+  }
+  .day-date {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--quiet);
+  }
+  .day-weather {
+    margin-top: 4px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--quiet);
+    font-weight: 500;
+  }
+  .day-weather .precip {
+    color: var(--sky);
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+  }
+  .btn-add-mini {
+    appearance: none;
+    border: none;
+    background: var(--fill);
+    color: var(--text);
+    width: 32px;
+    height: 32px;
+    border-radius: 999px;
+    font-size: 18px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: transform 0.12s ease, background 0.15s ease;
+  }
+  .btn-add-mini:hover { background: var(--fill-hover); }
+  .btn-add-mini:active { transform: scale(0.92); }
+
+  .item-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1;
+  }
+  .empty-text {
+    font-size: 13px;
+    color: var(--quiet);
+    padding: 4px 0;
+  }
+  .sched-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: var(--fill);
+    min-height: 44px;
+  }
+  .chk {
+    appearance: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+    border: 1.5px solid var(--quiet);
+    background: transparent;
+    flex-shrink: 0;
+    cursor: pointer;
+    position: relative;
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+  .chk:checked {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .chk:checked::after {
+    content: "";
+    position: absolute;
+    left: 6px;
+    top: 2px;
+    width: 5px;
+    height: 10px;
+    border: solid #FFFFFF;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
+  .item-text {
+    flex: 1;
+    font-size: 14px;
+    color: var(--text);
+    line-height: 1.35;
+    min-width: 0;
+  }
+  .sched-item.done .item-text {
+    color: var(--faint);
+    text-decoration: line-through;
+  }
+  .btn-del {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--faint);
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    font-size: 16px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .btn-del:hover {
+    color: var(--text);
+    background: rgba(0, 0, 0, 0.05);
+  }
+  .inline-form {
+    display: none;
+    margin-top: 10px;
+    gap: 6px;
+  }
+  .inline-form.open { display: flex; }
+  .inline-form input {
+    flex: 1;
+    min-width: 0;
+    appearance: none;
+    border: 1px solid var(--track);
+    background: var(--fill);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 0 12px;
+    height: 40px;
+    font-size: 14px;
+    font-family: inherit;
+    outline: none;
+  }
+  .inline-form input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.2);
+  }
+  .btn-inline-save {
+    appearance: none;
+    border: none;
+    background: var(--accent);
+    color: #FFFFFF;
+    font-weight: 700;
+    font-size: 13px;
+    padding: 0 12px;
+    height: 40px;
+    border-radius: 10px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  /* Memo Card */
+  .memo-card {
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .section-title {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--text);
+    margin: 0;
+  }
+  .memo-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-height: 28px;
+  }
+  .memo-form {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .memo-input {
+    flex: 1;
+    min-width: 0;
+    appearance: none;
+    border: none;
+    background: var(--fill);
+    color: var(--text);
+    border-radius: 999px;
+    height: 44px;
+    padding: 0 16px;
+    font-size: 14px;
+    font-family: inherit;
+    outline: none;
+  }
+  .memo-input::placeholder { color: var(--faint); }
+  .memo-input:focus {
+    box-shadow: 0 0 0 2px var(--accent);
+  }
+  .btn-orange {
+    appearance: none;
+    border: none;
+    background: var(--accent);
+    color: #FFFFFF;
+    height: 44px;
+    padding: 0 20px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    flex-shrink: 0;
+    white-space: nowrap;
+    transition: transform 0.12s ease, background 0.15s ease;
+  }
+  .btn-orange:hover { background: var(--accent-hover); }
+  .btn-orange:active { transform: scale(0.96); }
+
+  /* Weather Card */
+  .weather-card {
+    padding: 18px 20px 14px;
+  }
+  .weather-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .weather-now {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .weather-temp-big {
+    font-size: 36px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1;
+  }
+  .weather-cond {
+    font-size: 13px;
+    color: var(--quiet);
+    margin-top: 3px;
+  }
+  .weather-meta {
+    text-align: right;
+    font-size: 13px;
+    color: var(--quiet);
+    line-height: 1.45;
+  }
+  .hourly-strip {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 6px;
+    padding: 6px 0 12px;
+    text-align: center;
+  }
+  .hour-slot {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .hour-label {
+    font-size: 12px;
+    color: var(--quiet);
+    font-weight: 600;
+  }
+  .hour-temp {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .hour-precip {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--sky);
+  }
+  .weather-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding-top: 10px;
+    border-top: var(--border-subtle);
+    font-size: 11px;
+    color: var(--faint);
+    flex-wrap: wrap;
+  }
+  .weather-attr {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .weather-attr a {
+    color: var(--faint);
+    text-decoration: none;
+  }
+  .weather-attr a:hover { text-decoration: underline; }
+  .btn-refresh {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--quiet);
+    font-size: 12px;
+    font-weight: 600;
+    font-family: inherit;
+    padding: 6px 8px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 32px;
+  }
+  .btn-refresh:hover { background: var(--fill); color: var(--text); }
+  .btn-refresh.spinning svg { animation: spin 0.7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Family Photo Card */
+  .photo-card {
+    padding: 0;
+    overflow: hidden;
+    position: relative;
+    min-height: 410px;
+    display: flex;
+    flex-direction: column;
+    cursor: pointer;
+  }
+  .photo-empty {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 36px 24px;
+    gap: 8px;
+    transition: background 0.15s ease;
+  }
+  .photo-empty:hover { background: var(--fill); }
+  .photo-empty-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: var(--fill);
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 4px;
+  }
+  .photo-empty-title {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--text);
+  }
+  .photo-empty-sub {
+    font-size: 13px;
+    color: var(--quiet);
+    line-height: 1.4;
+  }
+  .photo-img {
+    width: 100%;
+    height: 100%;
+    min-height: 410px;
+    object-fit: cover;
+    display: block;
+  }
+  .photo-actions {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: flex;
+    gap: 6px;
+  }
+  .btn-photo-chip {
+    appearance: none;
+    border: none;
+    background: rgba(17, 24, 39, 0.62);
+    color: #FFFFFF;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 7px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+  .btn-photo-chip:hover { background: rgba(17, 24, 39, 0.8); }
+
+  .hidden { display: none !important; }
+
+  .btn-fs {
+    appearance: none;
+    border: var(--border-subtle);
+    background: var(--card);
+    color: var(--quiet);
+    box-shadow: var(--shadow-card);
+    width: 38px;
+    height: 38px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    position: fixed;
+    top: 12px;
+    right: 12px;
+    z-index: 40;
+    opacity: 0.72;
+    transition: opacity 0.15s ease, transform 0.12s ease, background 0.15s ease;
+  }
+  .btn-fs:hover { opacity: 1; background: var(--fill); color: var(--text); }
+  .btn-fs:active { transform: scale(0.92); }
+  html[data-fs="1"] .wrap {
+    max-width: none;
+    padding: 16px 20px calc(20px + env(safe-area-inset-bottom));
+  }
+  html[data-fs="1"] .btn-fs { opacity: 0.35; }
+  html[data-fs="1"] .btn-fs:hover { opacity: 1; }
+
+  @media (max-width: 820px) {
+    .wrap {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 14px;
+      padding: 14px 14px calc(28px + env(safe-area-inset-bottom));
+    }
+    .clock-main { font-size: 68px; }
+    .photo-card, .photo-img { min-height: 280px; }
+  }
+  @media (max-width: 440px) {
+    .days-grid { grid-template-columns: minmax(0, 1fr); }
+    .day-card { min-height: 170px; }
+  }
+</style>
+</head>
+<body>
+<button type="button" class="btn-fs" id="btnFs" aria-label="전체화면 전환" title="전체화면">
+  <svg id="fsIconExpand" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+  <svg id="fsIconShrink" class="hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/></svg>
+</button>
+<div class="wrap">
+  <!-- LEFT COLUMN -->
+  <div class="col-left">
+    <div class="clock-card">
+      <div class="clock-date-line" id="clockDateLine">--월 --일 <span class="weekday">-요일</span></div>
+      <div class="clock-row">
+        <div class="clock-main" id="clockMain">--:--</div>
+        <div class="clock-side">
+          <span id="clockSec">--</span>
+          <span class="clock-ampm" id="clockAmpm">--</span>
+        </div>
+      </div>
+      <div class="greeting-line" id="greetingLine">오늘도 힘내요</div>
+      <div class="progress-wrap">
+        <div class="progress-track">
+          <div class="progress-fill" id="progressFill"></div>
+          <div class="progress-tick" id="progressTick"></div>
+        </div>
+        <div class="progress-labels">
+          <span>6</span><span>9</span><span>12</span><span>15</span><span>18</span><span>21</span><span>24</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="days-grid">
+      <!-- TODAY -->
+      <section class="card day-card" data-day="today">
+        <div class="day-head">
+          <div>
+            <div class="day-title-row">
+              <span class="day-title">오늘</span>
+              <span class="day-date" id="todayDateLabel">--/-- -</span>
+            </div>
+            <div class="day-weather" id="todayWeatherMini">날씨 불러오는 중</div>
+          </div>
+          <button type="button" class="btn-add-mini" id="btnAddToday" aria-label="오늘 일정 추가">+</button>
+        </div>
+        <div class="item-list" id="todayList"></div>
+        <form class="inline-form" id="todayForm">
+          <input type="text" id="todayInput" placeholder="오늘 일정 입력" autocomplete="off">
+          <button type="submit" class="btn-inline-save">추가</button>
+        </form>
+      </section>
+
+      <!-- TOMORROW -->
+      <section class="card day-card" data-day="tomorrow">
+        <div class="day-head">
+          <div>
+            <div class="day-title-row">
+              <span class="day-title">내일</span>
+              <span class="day-date" id="tomorrowDateLabel">--/-- -</span>
+            </div>
+            <div class="day-weather" id="tomorrowWeatherMini">날씨 불러오는 중</div>
+          </div>
+          <button type="button" class="btn-add-mini" id="btnAddTomorrow" aria-label="내일 일정 추가">+</button>
+        </div>
+        <div class="item-list" id="tomorrowList"></div>
+        <form class="inline-form" id="tomorrowForm">
+          <input type="text" id="tomorrowInput" placeholder="내일 일정 입력" autocomplete="off">
+          <button type="submit" class="btn-inline-save">추가</button>
+        </form>
+      </section>
+    </div>
+
+    <!-- MEMO -->
+    <section class="card memo-card">
+      <h2 class="section-title">메모</h2>
+      <div class="memo-list" id="memoList"></div>
+      <form class="memo-form" id="memoForm">
+        <input type="text" class="memo-input" id="memoInput" placeholder="메모 쓰기… (예: 우산 챙기기)" autocomplete="off">
+        <button type="submit" class="btn-orange">+ 쓰기</button>
+      </form>
+    </section>
+  </div>
+
+  <!-- RIGHT COLUMN -->
+  <div class="col-right">
+    <!-- WEATHER -->
+    <section class="card weather-card">
+      <div class="weather-top">
+        <div class="weather-now">
+          <div id="weatherMainIcon"></div>
+          <div>
+            <div class="weather-temp-big" id="weatherTempBig">--°</div>
+            <div class="weather-cond" id="weatherCond">불러오는 중</div>
+          </div>
+        </div>
+        <div class="weather-meta" id="weatherMeta">대전 · 습도 --%</div>
+      </div>
+
+      <div class="hourly-strip" id="hourlyStrip"></div>
+
+      <div class="weather-footer">
+        <div>
+          <div id="weatherUpdated">저장된 날씨</div>
+          <div class="weather-attr">
+            <a href="https://open-meteo.com/" target="_blank" rel="noopener">날씨 데이터: Open-Meteo.com</a>
+            <span>CC BY 4.0</span>
+          </div>
+        </div>
+        <button type="button" class="btn-refresh" id="btnRefreshWeather">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
+          새로고침
+        </button>
+      </div>
+    </section>
+
+    <!-- FAMILY PHOTO -->
+    <section class="card photo-card" id="photoCard" role="button" tabindex="0" aria-label="가족 사진 올리기">
+      <input type="file" id="photoFileInput" accept="image/*" class="hidden">
+      <div class="photo-empty" id="photoEmpty">
+        <div class="photo-empty-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+        </div>
+        <div class="photo-empty-title">가족 사진을 올려보세요</div>
+        <div class="photo-empty-sub">눌러서 이 기기에 있는 사진을 고르면 여기에 보여요.</div>
+      </div>
+      <img id="photoImg" class="photo-img hidden" alt="가족 사진">
+      <div class="photo-actions hidden" id="photoActions">
+        <button type="button" class="btn-photo-chip" id="btnPhotoChange">변경</button>
+        <button type="button" class="btn-photo-chip" id="btnPhotoRemove">지우기</button>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+(() => {
+  const DAYS_KO = ['일', '월', '화', '수', '목', '금', '토'];
+  const PHOTO_KEY = 'photo:main';
+
+  function kstNow() {
+    const now = new Date();
+    const utc = now.getTime() + now.getTimezoneOffset() * 60000;
+    return new Date(utc + 9 * 3600000);
+  }
+
+  function fmtDateKey(d) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function fmtDateShort(d) {
+    return `${d.getMonth() + 1}/${d.getDate()} ${DAYS_KO[d.getDay()]}`;
+  }
+
+  let todayKey = '';
+  let tmrKey = '';
+  function syncDayKeys() {
+    const n = kstNow();
+    const tk = fmtDateKey(n);
+    if (tk === todayKey) return false;
+    todayKey = tk;
+    const tm = new Date(n.getTime() + 86400000);
+    tmrKey = fmtDateKey(tm);
+    document.getElementById('todayDateLabel').textContent = fmtDateShort(n);
+    document.getElementById('tomorrowDateLabel').textContent = fmtDateShort(tm);
+    if (typeof renderAllLists === 'function') renderAllLists();
+    return true;
+  }
+  syncDayKeys();
+
+  // Clock + greeting + progress bar (6..24)
+  function updateClock() {
+    const d = kstNow();
+    const h24 = d.getHours();
+    const m = String(d.getMinutes()).padStart(2, '0');
+    const s = String(d.getSeconds()).padStart(2, '0');
+    const ampm = h24 < 12 ? 'AM' : 'PM';
+    const h12 = h24 % 12 || 12;
+
+    const dateEl = document.getElementById('clockDateLine');
+    if (dateEl) {
+      dateEl.innerHTML = `${d.getMonth() + 1}월 ${d.getDate()}일 <span class="weekday">${DAYS_KO[d.getDay()]}요일</span>`;
+    }
+    syncDayKeys();
+
+    document.getElementById('clockMain').textContent = `${h12}:${m}`;
+    document.getElementById('clockSec').textContent = s;
+    document.getElementById('clockAmpm').textContent = ampm;
+
+    let greet = '오늘도 힘내요';
+    if (h24 < 6) greet = '편안한 새벽이에요';
+    else if (h24 < 9) greet = '아침도 힘내요';
+    else if (h24 < 12) greet = '오전도 힘내요';
+    else if (h24 < 14) greet = '점심 맛있게 드세요';
+    else if (h24 < 18) greet = '오후도 힘내요';
+    else if (h24 < 21) greet = '저녁 편안히 보내세요';
+    else greet = '오늘 하루 수고했어요';
+    document.getElementById('greetingLine').textContent = greet;
+
+    const decHour = h24 + d.getMinutes() / 60;
+    const pct = Math.max(0, Math.min(100, ((decHour - 6) / 18) * 100));
+    document.getElementById('progressFill').style.width = `${pct}%`;
+    document.getElementById('progressTick').style.left = `${pct}%`;
+  }
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  // ---- Weather: Open-Meteo direct from the browser (no backend) ----
+  const WEATHER_API = 'https://api.open-meteo.com/v1/forecast?latitude=36.318&longitude=127.438&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code&hourly=temperature_2m,precipitation_probability,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FSeoul&forecast_days=2';
+  const WEATHER_CACHE_KEY = 'weather:openmeteo:daejeon-hyodong:v1';
+  const WEATHER_TTL_MS = 15 * 60 * 1000;
+
+  // WMO weather_code → [한국어 상태명, 아이콘 키]
+  const WMO_MAP = {
+    0: ['맑음', 'sun'], 1: ['대체로 맑음', 'sun'], 2: ['구름 조금', 'partly'], 3: ['흐림', 'cloud'],
+    45: ['안개', 'fog'], 48: ['안개', 'fog'],
+    51: ['약한 이슬비', 'rain'], 53: ['이슬비', 'rain'], 55: ['짙은 이슬비', 'rain'],
+    56: ['어는 이슬비', 'rain'], 57: ['어는 이슬비', 'rain'],
+    61: ['약한 비', 'rain'], 63: ['비', 'rain'], 65: ['강한 비', 'rain'],
+    66: ['어는 비', 'rain'], 67: ['어는 비', 'rain'],
+    71: ['약한 눈', 'snow'], 73: ['눈', 'snow'], 75: ['많은 눈', 'snow'], 77: ['싸락눈', 'snow'],
+    80: ['약한 소나기', 'rain'], 81: ['소나기', 'rain'], 82: ['강한 소나기', 'rain'],
+    85: ['약한 눈 소나기', 'snow'], 86: ['눈 소나기', 'snow'],
+    95: ['뇌우', 'thunder'], 96: ['뇌우·우박', 'thunder'], 99: ['강한 뇌우·우박', 'thunder'],
+  };
+  function wmoInfo(code) {
+    const hit = WMO_MAP[code];
+    return hit ? { ko: hit[0], icon: hit[1] } : { ko: '맑음', icon: 'sun' };
+  }
+
+  // Weather icon helper (crisp inline SVGs)
+  function weatherSvg(icon, size = 22) {
+    const k = icon || 'sun';
+    if (k === 'snow') {
+      return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none"><path d="M7 16a4 4 0 0 1-.8-7.9A5.5 5.5 0 0 1 17 7a3.5 3.5 0 0 1 1 6.9" fill="#CBD5E1"/><circle cx="8" cy="19" r="1.2" fill="#38BDF8"/><circle cx="12" cy="20" r="1.2" fill="#38BDF8"/><circle cx="16" cy="19" r="1.2" fill="#38BDF8"/></svg>`;
+    }
+    if (k === 'rain') {
+      return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none"><path d="M7 15a4 4 0 0 1-.8-7.9A5.5 5.5 0 0 1 17 6a3.5 3.5 0 0 1 1 6.9H7Z" fill="#94A3B8"/><path d="M9 17.5 8 20M13 17.5 12 20M17 17.5 16 20" stroke="#0284C7" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+    }
+    if (k === 'partly') {
+      return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none"><circle cx="16" cy="8" r="4" fill="#FBBF24"/><path d="M6.5 18h10a3.5 3.5 0 0 0 .5-6.95A5 5 0 0 0 7.2 10.5 3.25 3.25 0 0 0 6.5 18Z" fill="#CBD5E1"/></svg>`;
+    }
+    if (k === 'fog') {
+      return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none"><path d="M7 14.5a3.6 3.6 0 0 1-.7-7.1A5 5 0 0 1 16.2 8a3.2 3.2 0 0 1 .9 6.5H7Z" fill="#CBD5E1"/><path d="M6 17.5h12M8 20.5h8" stroke="#94A3B8" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+    }
+    if (k === 'thunder') {
+      return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none"><path d="M7 14.5a4 4 0 0 1-.8-7.9A5.5 5.5 0 0 1 17 5.5a3.5 3.5 0 0 1 1 6.9H7Z" fill="#94A3B8"/><path d="M12.8 14.2 10.4 18h2.3l-1 3.4 3.4-4.6h-2.2l1.1-2.6Z" fill="#F59E0B"/></svg>`;
+    }
+    if (k === 'cloud') {
+      return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none"><path d="M6.5 18h11a3.5 3.5 0 0 0 .5-6.95A5.2 5.2 0 0 0 7.8 10 3.5 3.5 0 0 0 6.5 18Z" fill="#94A3B8"/></svg>`;
+    }
+    return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="4.5" fill="#F59E0B"/><path d="M12 2.5v2.3M12 19.2v2.3M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.3M19.2 12h2.3M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6" stroke="#F59E0B" stroke-width="2" stroke-linecap="round"/></svg>`;
+  }
+
+  function buildWeather(data) {
+    if (!data || !data.current || !data.hourly || !data.daily) return null;
+    const cur = data.current;
+    const hTimes = data.hourly.time || [];
+    const curTime = String(cur.time || '').slice(0, 13);
+    let start = hTimes.findIndex(t => t.slice(0, 13) >= curTime);
+    if (start < 0) start = 0;
+
+    const slots = [];
+    [0, 2, 4, 6, 8, 10].forEach((off, k) => {
+      const i = start + off;
+      if (i >= hTimes.length) return;
+      const hh = parseInt(hTimes[i].slice(11, 13), 10);
+      const temp = data.hourly.temperature_2m ? data.hourly.temperature_2m[i] : null;
+      const precip = data.hourly.precipitation_probability ? data.hourly.precipitation_probability[i] : null;
+      const code = data.hourly.weather_code ? data.hourly.weather_code[i] : 0;
+      if (temp === null || temp === undefined) return;
+      slots.push({
+        label: k === 0 ? '지금' : `${hh}시`,
+        icon: wmoInfo(code).icon,
+        temp_c: Math.round(temp),
+        precip: Math.round(precip ?? 0),
+      });
+    });
+
+    const dly = data.daily;
+    const dTimes = dly.time || [];
+    let di = dTimes.indexOf(fmtDateKey(kstNow()));
+    if (di < 0) di = 0;
+    const days = [];
+    for (let n = 0; n < 2; n++) {
+      const i = di + n;
+      if (i >= dTimes.length) break;
+      days.push({
+        date: dTimes[i],
+        icon: wmoInfo(dly.weather_code ? dly.weather_code[i] : 0).icon,
+        low_c: Math.round(dly.temperature_2m_min[i] ?? 0),
+        high_c: Math.round(dly.temperature_2m_max[i] ?? 0),
+        precip: Math.round(dly.precipitation_probability_max ? (dly.precipitation_probability_max[i] ?? 0) : 0),
+      });
+    }
+
+    const nowK = kstNow();
+    const ampm = nowK.getHours() < 12 ? '오전' : '오후';
+    const hr12 = nowK.getHours() % 12 || 12;
+    const updated_label = `${nowK.getMonth() + 1}월 ${nowK.getDate()}일 ${ampm} ${hr12}:${String(nowK.getMinutes()).padStart(2, '0')} 기준`;
+    const info = wmoInfo(cur.weather_code);
+    return {
+      city: '대전 효동',
+      temp_c: Math.round(cur.temperature_2m),
+      feels_like_c: Math.round(cur.apparent_temperature),
+      humidity: Math.round(cur.relative_humidity_2m),
+      condition: info.ko,
+      icon: info.icon,
+      slots,
+      days,
+      updated_label,
+      fetched_at: Date.now(),
+    };
+  }
+
+  function renderWeather(w) {
+    if (!w) {
+      document.getElementById('weatherMainIcon').innerHTML = weatherSvg('cloud', 40);
+      document.getElementById('weatherTempBig').textContent = '--°';
+      document.getElementById('weatherCond').textContent = '날씨 정보를 불러오지 못했어요';
+      document.getElementById('weatherMeta').textContent = '대전 효동';
+      document.getElementById('hourlyStrip').innerHTML = '';
+      document.getElementById('todayWeatherMini').textContent = '날씨 없음';
+      document.getElementById('tomorrowWeatherMini').textContent = '날씨 없음';
+      document.getElementById('weatherUpdated').textContent = '↻ 새로고침을 눌러 다시 불러올 수 있어요';
+      return;
+    }
+    document.getElementById('weatherMainIcon').innerHTML = weatherSvg(w.icon, 40);
+    document.getElementById('weatherTempBig').textContent = `${w.temp_c}°`;
+    document.getElementById('weatherCond').textContent = `${w.condition} · 체감 ${w.feels_like_c}°`;
+    document.getElementById('weatherMeta').innerHTML = `${w.city || '대전'} · 습도 ${w.humidity}%`;
+
+    const strip = document.getElementById('hourlyStrip');
+    strip.innerHTML = (w.slots || []).map(sl => `
+      <div class="hour-slot">
+        <div class="hour-label">${sl.label}</div>
+        ${weatherSvg(sl.icon, 24)}
+        <div class="hour-temp">${sl.temp_c}°</div>
+        <div class="hour-precip">${sl.precip}%</div>
+      </div>
+    `).join('');
+
+    document.getElementById('weatherUpdated').textContent = w.updated_label || '방금 업데이트';
+
+    const days = w.days || [];
+    if (days[0]) {
+      document.getElementById('todayWeatherMini').innerHTML =
+        `${weatherSvg(days[0].icon, 16)}<span>${days[0].low_c}° / ${days[0].high_c}°</span><span class="precip">${days[0].precip}%</span>`;
+    }
+    if (days[1]) {
+      document.getElementById('tomorrowWeatherMini').innerHTML =
+        `${weatherSvg(days[1].icon, 16)}<span>${days[1].low_c}° / ${days[1].high_c}°</span><span class="precip">${days[1].precip}%</span>`;
+    }
+  }
+
+  function readWeatherCache() {
+    try {
+      const raw = localStorage.getItem(WEATHER_CACHE_KEY);
+      if (!raw) return null;
+      const c = JSON.parse(raw);
+      if (c && c.weather && typeof c.fetched_at === 'number') return c;
+    } catch (_) {}
+    return null;
+  }
+  function writeWeatherCache(w) {
+    try {
+      localStorage.setItem(WEATHER_CACHE_KEY, JSON.stringify({ weather: w, fetched_at: Date.now() }));
+    } catch (_) {}
+  }
+
+  async function refreshWeather(force) {
+    const btn = document.getElementById('btnRefreshWeather');
+    const cached = readWeatherCache();
+    if (!force && cached && (Date.now() - cached.fetched_at < WEATHER_TTL_MS)) {
+      renderWeather(cached.weather);
+      return;
+    }
+    if (btn) btn.classList.add('spinning');
+    try {
+      const res = await fetch(WEATHER_API, { cache: 'no-store' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const w = buildWeather(await res.json());
+      if (!w) throw new Error('empty weather payload');
+      writeWeatherCache(w);
+      renderWeather(w);
+    } catch (err) {
+      console.warn('대전 날씨를 불러오지 못했어요:', err);
+      const fallback = readWeatherCache();
+      if (fallback) renderWeather(fallback.weather);
+      else renderWeather(null);
+    } finally {
+      if (btn) btn.classList.remove('spinning');
+    }
+  }
+
+  const cachedWeather = readWeatherCache();
+  if (cachedWeather) renderWeather(cachedWeather.weather);
+  refreshWeather(false);
+  document.getElementById('btnRefreshWeather').addEventListener('click', () => refreshWeather(true));
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') refreshWeather(false);
+  });
+  setInterval(() => {
+    if (document.visibilityState === 'visible') refreshWeather(false);
+  }, WEATHER_TTL_MS);
+
+  // Per-item localStorage helpers
+  function listByPrefix(prefix) {
+    const items = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(prefix)) {
+        try {
+          const val = JSON.parse(localStorage.getItem(k));
+          if (val && typeof val.text === 'string') {
+            items.push({ key: k, ...val });
+          }
+        } catch (_) {}
+      }
+    }
+    items.sort((a, b) => (a.ts || 0) - (b.ts || 0));
+    return items;
+  }
+
+  function genId() {
+    return `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+  }
+
+  function renderList(containerId, prefix, emptyMsg) {
+    const box = document.getElementById(containerId);
+    const items = listByPrefix(prefix);
+    if (!items.length) {
+      box.innerHTML = `<div class="empty-text">${emptyMsg}</div>`;
+      return;
+    }
+    box.innerHTML = '';
+    for (const item of items) {
+      const row = document.createElement('div');
+      row.className = 'sched-item' + (item.done ? ' done' : '');
+
+      const chk = document.createElement('input');
+      chk.type = 'checkbox';
+      chk.className = 'chk';
+      chk.checked = !!item.done;
+      chk.addEventListener('change', () => {
+        localStorage.setItem(item.key, JSON.stringify({
+          text: item.text,
+          done: chk.checked,
+          ts: item.ts || Date.now()
+        }));
+        renderAllLists();
+      });
+
+      const span = document.createElement('div');
+      span.className = 'item-text';
+      span.textContent = item.text;
+
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'btn-del';
+      del.setAttribute('aria-label', '삭제');
+      del.textContent = '×';
+      del.addEventListener('click', () => {
+        localStorage.removeItem(item.key);
+        renderAllLists();
+      });
+
+      row.append(chk, span, del);
+      box.appendChild(row);
+    }
+  }
+
+  function renderAllLists() {
+    renderList('todayList', `sched:${todayKey}:`, '일정이 없어요.');
+    renderList('tomorrowList', `sched:${tmrKey}:`, '일정이 없어요.');
+    renderList('memoList', 'memo:', '메모가 없어요. 아래에 적어보세요.');
+  }
+  renderAllLists();
+
+  function wireDayAdd(btnId, formId, inputId, getDateKey) {
+    const btn = document.getElementById(btnId);
+    const form = document.getElementById(formId);
+    const inp = document.getElementById(inputId);
+    btn.addEventListener('click', () => {
+      form.classList.toggle('open');
+      if (form.classList.contains('open')) inp.focus();
+    });
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const text = inp.value.trim();
+      if (!text) return;
+      localStorage.setItem(`sched:${getDateKey()}:${genId()}`, JSON.stringify({
+        text, done: false, ts: Date.now()
+      }));
+      inp.value = '';
+      form.classList.remove('open');
+      renderAllLists();
+    });
+  }
+  wireDayAdd('btnAddToday', 'todayForm', 'todayInput', () => todayKey);
+  wireDayAdd('btnAddTomorrow', 'tomorrowForm', 'tomorrowInput', () => tmrKey);
+
+  document.getElementById('memoForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const inp = document.getElementById('memoInput');
+    const text = inp.value.trim();
+    if (!text) return;
+    localStorage.setItem(`memo:${genId()}`, JSON.stringify({
+      text, done: false, ts: Date.now()
+    }));
+    inp.value = '';
+    renderAllLists();
+  });
+
+  // Family Photo Frame
+  const photoCard = document.getElementById('photoCard');
+  const photoInput = document.getElementById('photoFileInput');
+  const photoEmpty = document.getElementById('photoEmpty');
+  const photoImg = document.getElementById('photoImg');
+  const photoActions = document.getElementById('photoActions');
+
+  function renderPhoto() {
+    const dataUrl = localStorage.getItem(PHOTO_KEY);
+    if (dataUrl) {
+      photoImg.src = dataUrl;
+      photoImg.classList.remove('hidden');
+      photoActions.classList.remove('hidden');
+      photoEmpty.classList.add('hidden');
+    } else {
+      photoImg.removeAttribute('src');
+      photoImg.classList.add('hidden');
+      photoActions.classList.add('hidden');
+      photoEmpty.classList.remove('hidden');
+    }
+  }
+  renderPhoto();
+
+  photoCard.addEventListener('click', (e) => {
+    if (e.target.closest('.photo-actions')) return;
+    photoInput.click();
+  });
+  document.getElementById('btnPhotoChange').addEventListener('click', (e) => {
+    e.stopPropagation();
+    photoInput.click();
+  });
+  document.getElementById('btnPhotoRemove').addEventListener('click', (e) => {
+    e.stopPropagation();
+    localStorage.removeItem(PHOTO_KEY);
+    renderPhoto();
+  });
+
+  photoInput.addEventListener('change', () => {
+    const file = photoInput.files && photoInput.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxSide = 960;
+        let w = img.width;
+        let h = img.height;
+        if (w > maxSide || h > maxSide) {
+          if (w >= h) { h = Math.round(h * maxSide / w); w = maxSide; }
+          else { w = Math.round(w * maxSide / h); h = maxSide; }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        const compressed = canvas.toDataURL('image/jpeg', 0.78);
+        try {
+          localStorage.setItem(PHOTO_KEY, compressed);
+          renderPhoto();
+        } catch (_) {
+          // If still too large, try smaller
+          const smaller = canvas.toDataURL('image/jpeg', 0.55);
+          localStorage.setItem(PHOTO_KEY, smaller);
+          renderPhoto();
+        }
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+    photoInput.value = '';
+  });
+
+  // Fullscreen & Wake Lock toggle (great for tablet / wall display)
+  const btnFs = document.getElementById('btnFs');
+  const fsExpand = document.getElementById('fsIconExpand');
+  const fsShrink = document.getElementById('fsIconShrink');
+  let wakeLock = null;
+
+  function syncFsUi() {
+    const active = !!document.fullscreenElement || document.documentElement.getAttribute('data-fs') === '1';
+    fsExpand.classList.toggle('hidden', active);
+    fsShrink.classList.toggle('hidden', !active);
+    btnFs.title = active ? '전체화면 나가기' : '전체화면';
+    btnFs.setAttribute('aria-label', active ? '전체화면 나가기' : '전체화면 전환');
+  }
+
+  async function reqWakeLock() {
+    try {
+      if ('wakeLock' in navigator && !wakeLock) {
+        wakeLock = await navigator.wakeLock.request('screen');
+        wakeLock.addEventListener('release', () => { wakeLock = null; });
+      }
+    } catch (_) {}
+  }
+  function dropWakeLock() {
+    try { if (wakeLock) { wakeLock.release(); wakeLock = null; } } catch (_) {}
+  }
+
+  btnFs.addEventListener('click', async () => {
+    const isFs = !!document.fullscreenElement;
+    const isSoftFs = document.documentElement.getAttribute('data-fs') === '1';
+    if (isFs || isSoftFs) {
+      document.documentElement.removeAttribute('data-fs');
+      dropWakeLock();
+      if (isFs && document.exitFullscreen) {
+        try { await document.exitFullscreen(); } catch (_) {}
+      }
+    } else {
+      document.documentElement.setAttribute('data-fs', '1');
+      await reqWakeLock();
+      const el = document.documentElement;
+      if (el.requestFullscreen) {
+        try { await el.requestFullscreen(); } catch (_) {}
+      } else if (el.webkitRequestFullscreen) {
+        try { el.webkitRequestFullscreen(); } catch (_) {}
+      }
+    }
+    syncFsUi();
+  });
+
+  document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.removeAttribute('data-fs');
+      dropWakeLock();
+    } else {
+      document.documentElement.setAttribute('data-fs', '1');
+    }
+    syncFsUi();
+  });
+
+  // Service worker: 오프라인 껍데기 캐시 + PWA 설치 조건 충족
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    });
+  }
+})();
+</script>
+</body>
+</html>
