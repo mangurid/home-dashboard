@@ -1019,7 +1019,6 @@
     if (typeof renderAllLists === 'function') renderAllLists();
     return true;
   }
-  syncDayKeys();
 
   // Clock + greeting + progress bar (6..24)
   function updateClock() {
@@ -1055,7 +1054,6 @@
     document.getElementById('progressFill').style.width = `${pct}%`;
     document.getElementById('progressTick').style.left = `${pct}%`;
   }
-  updateClock();
   setInterval(updateClock, 1000);
 
   // ---- Weather: Open-Meteo direct from the browser (no backend) ----
@@ -1385,6 +1383,9 @@
     renderList('memoList', 'memo:', '메모가 없어요. 아래에 적어보세요.');
   }
   renderAllLists();
+  // 생일 목록(FAMILY_BIRTHDAYS)까지 모두 정의된 뒤에 시계·날짜 첫 렌더링
+  syncDayKeys();
+  updateClock();
 
   function wireDayAdd(btnId, formId, inputId, getDateKey) {
     const btn = document.getElementById(btnId);
